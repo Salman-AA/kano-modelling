@@ -439,23 +439,34 @@ def create_app(
         return JSONResponse({"purged_objects": removed})
 
     # ------------------------------------------------------------------
-    # Optional Built Frontend (SPA) Serving
+    # Built Frontend (SPA) Serving — works locally and on Vercel
     # ------------------------------------------------------------------
 
-    dist_dir = PROJECT_ROOT / "frontend" / "dist"
-    if dist_dir.is_dir():
+    dist_candidates = [
+        PROJECT_ROOT / "frontend" / "dist",
+        Path.cwd() / "frontend" / "dist",
+    ]
+    dist_dir = next((p.resolve() for p in dist_candidates if p.is_dir()), None)
+    if dist_dir is not None:
+        index_file = dist_dir / "index.html"
         assets_dir = dist_dir / "assets"
         if assets_dir.is_dir():
             app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
 
-        @app.get("/{full_path:path}")
+        @app.get("/", include_in_schema=False)
+        def serve_root() -> FileResponse:
+            return FileResponse(index_file, media_type="text/html")
+
+        @app.get("/{full_path:path}", include_in_schema=False)
         def serve_spa(full_path: str) -> FileResponse:
             if full_path.startswith("api/"):
                 raise HTTPException(status_code=404, detail="API endpoint not found.")
+            if not full_path:
+                return FileResponse(index_file, media_type="text/html")
             candidate = (dist_dir / full_path).resolve()
-            if dist_dir.resolve() in candidate.parents and candidate.is_file():
+            if dist_dir in candidate.parents and candidate.is_file():
                 return FileResponse(candidate)
-            return FileResponse(dist_dir / "index.html")
+            return FileResponse(index_file, media_type="text/html")
 
     return app
 
