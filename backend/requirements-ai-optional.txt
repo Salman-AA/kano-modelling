@@ -1,0 +1,17 @@
+# Optional production AI / cloud storage upgrades.
+# The app automatically activates these when installed and configured via .env.
+
+# Cloud Storage Adapters
+# boto3>=1.35.0
+# google-cloud-storage>=2.18.0
+
+# Advanced Neural Garment Segmentation
+# rembg[cpu]>=2.0.59
+# opencv-python-headless>=4.10.0
+
+# Scikit-image SSIM (optional drop-in alongside built-in NumPy Wang-2004 SSIM)
+# scikit-image>=0.24.0
+
+# Live Generative Providers
+# google-genai>=0.3.0
+# replicate>=1.0.0
