@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kano Global Modelling — Model • Innovate • Transform</title>
+    <link rel="icon" type="image/png" href="/assets/icon.png?v=1" />
+    <link rel="apple-touch-icon" href="/assets/icon.png?v=1" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css?v=2" />
+  </head>
+  <body>
+    <!-- Top Editorial Header -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="brand">
+          <img
+            src="/assets/logo.jpg?v=1"
+            alt="Kano Global Modelling logo"
+            class="brand-logo"
+          />
+          <div>
+            <div class="brand-name">Kano <span class="brand-accent">Global</span> Modelling</div>
+            <div class="brand-tag">Model &bull; Innovate &bull; Transform</div>
+          </div>
+        </div>
+
+        <div class="status-pills" id="statusPills">
+          <span class="pill pill-trust" title="Seller uploads are never used to train models">
+            <span class="dot dot-emerald"></span> Zero-Training Guarantee
+          </span>
+          <span class="pill pill-muted" id="retentionPill">24h Auto-Delete</span>
+          <span class="pill pill-mode" id="providerPill">Checking engine…</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <!-- Hero Intro -->
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Luxury Lookbooks Without Redesign Drift</p>
+          <h1>Your exact garment.<br /><em>Five timeless luxury settings.</em></h1>
+          <p class="hero-sub">
+            Upload a clean garment photo to isolate its exact silhouette, trims, and color palette,
+            generate editorial variants with fidelity-locked prompts, and verify every output with
+            automated SSIM &amp; color-delta audits before publishing.
+          </p>
+        </div>
+        <div class="hero-trust-card">
+          <div class="trust-row">
+            <span class="trust-icon">01</span>
+            <div>
+              <strong>Exact-Cut Segmentation</strong>
+              <p>Isolates your garment and builds a ControlNet-style edge map to lock seams &amp; trims.</p>
+            </div>
+          </div>
+          <div class="trust-row">
+            <span class="trust-icon">02</span>
+            <div>
+              <strong>SSIM Fidelity Verification</strong>
+              <p>Automatically scores structure, color match &amp; edges — flagging any drift for review.</p>
+            </div>
+          </div>
+          <div class="trust-row">
+            <span class="trust-icon">03</span>
+            <div>
+              <strong>Private, Short-Lived Storage</strong>
+              <p>EXIF metadata stripped on upload, expiring signed URLs, and instant right-to-delete.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 1 & 2 Workspace -->
+      <section class="studio-grid">
+        <!-- Upload Card -->
+        <div class="card upload-card">
+          <div class="card-head">
+            <div>
+              <span class="step-label">Step 1</span>
+              <h2>Upload Garment Photo</h2>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="deleteUploadBtn" hidden>
+              Delete Upload Now
+            </button>
+          </div>
+
+          <div
+            class="dropzone"
+            id="dropzone"
+            role="button"
+            tabindex="0"
+            aria-label="Upload primary garment photo"
+          >
+            <input
+              type="file"
+              id="primaryFileInput"
+              accept="image/png,image/jpeg,image/webp"
+              hidden
+            />
+            <div class="dropzone-empty" id="dropzoneEmpty">
+              <div class="upload-icon" aria-hidden="true">↑</div>
+              <p class="drop-title">Drop your garment photo here or <span class="underline">browse</span></p>
+              <p class="drop-meta">JPEG, PNG, or WEBP · Up to <span id="maxMbLabel">12</span> MB · EXIF stripped automatically</p>
+            </div>
+            <div class="dropzone-preview" id="dropzonePreview" hidden>
+              <img id="primaryPreviewImg" alt="Uploaded garment preview" />
+              <div class="preview-meta">
+                <strong id="primaryFilename">garment.png</strong>
+                <span id="primaryDims">—</span>
+                <span class="tag tag-ok">EXIF Stripped · Private</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Multi-view optional slots -->
+          <div class="extra-views">
+            <div class="extra-views-head">
+              <span class="label-sm">Optional Multi-View Angles</span>
+              <span class="hint-sm">Recommended for intricate tailoring</span>
+            </div>
+            <div class="extra-slots">
+              <label class="mini-slot" id="backSlot">
+                <input type="file" id="backFileInput" accept="image/png,image/jpeg,image/webp" hidden />
+                <span class="mini-title">+ Back View</span>
+                <span class="mini-status" id="backStatus">Hidden seams &amp; zips</span>
+              </label>
+              <label class="mini-slot" id="detailSlot">
+                <input type="file" id="detailFileInput" accept="image/png,image/jpeg,image/webp" hidden />
+                <span class="mini-title">+ Detail Close-Up</span>
+                <span class="mini-status" id="detailStatus">Embroidery &amp; weave</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Honest photography guidance -->
+          <div class="callout callout-warn">
+            <strong>Single-View Honesty Notice:</strong>
+            One front photo cannot reveal concealed back panels, inside linings, or 3D fabric drape.
+            For best fidelity, use a plain contrasting backdrop, even daylight, and add back/detail views.
+          </div>
+
+          <!-- Quick 1-click sample garments -->
+          <div class="samples-block">
+            <span class="label-sm">Or try a built-in studio sample</span>
+            <div class="sample-buttons" id="sampleButtons"></div>
+          </div>
+        </div>
+
+        <!-- Settings & Luxury Presets Card -->
+        <div class="card config-card">
+          <div class="card-head">
+            <div>
+              <span class="step-label">Step 2</span>
+              <h2>Luxury Settings &amp; Fidelity Lock</h2>
+            </div>
+            <span class="tag tag-gold" id="selectedPresetCount">5 selected</span>
+          </div>
+
+          <div class="presets-grid" id="presetsGrid"></div>
+
+          <div class="controls-grid">
+            <div class="control-group">
+              <label for="presentationSelect" class="label-sm">Model Gender (Required)</label>
+              <select id="presentationSelect" class="input" required>
+                <option value="" selected disabled>Select Male or Female Model…</option>
+                <option value="male">Male Model</option>
+                <option value="female">Female Model</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <div class="slider-head">
+                <label for="conditioningSlider" class="label-sm">Garment Fidelity Lock</label>
+                <strong id="conditioningValue">95%</strong>
+              </div>
+              <input
+                type="range"
+                id="conditioningSlider"
+                min="50"
+                max="100"
+                step="1"
+                value="95"
+                class="slider"
+              />
+              <div class="slider-scale">
+                <span>Ambient Blend</span>
+                <span>Ultra-Strict Lock</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="customPromptInput" class="label-sm">
+              Optional Custom Setting Override <span class="hint-inline">(fidelity clause stays locked automatically)</span>
+            </label>
+            <input
+              type="text"
+              id="customPromptInput"
+              class="input"
+              maxlength="360"
+              placeholder="e.g., marble gallery overlooking Lake Como at soft dusk…"
+            />
+          </div>
+
+          <div class="generate-bar">
+            <button type="button" class="btn btn-primary btn-lg" id="generateBtn" disabled>
+              Generate Luxury Variants
+            </button>
+            <p class="generate-note" id="generateNote">
+              Upload a garment or click a sample to begin.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live Progress Banner -->
+      <section class="card progress-card" id="progressCard" hidden>
+        <div class="progress-top">
+          <div class="progress-title-wrap">
+            <div class="spinner" aria-hidden="true"></div>
+            <div>
+              <h3 id="progressHeading">Preparing Garment Pipeline…</h3>
+              <p id="progressMessage">Initializing segmentation and structural edge conditioning.</p>
+            </div>
+          </div>
+          <span class="progress-pct" id="progressPct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+        </div>
+        <div class="stage-steps" id="stageSteps">
+          <span data-stage="segmenting">1. Segmenting</span>
+          <span data-stage="conditioning">2. Edge Conditioning</span>
+          <span data-stage="generating">3. Generating Variants</span>
+          <span data-stage="validating">4. SSIM Validation</span>
+          <span data-stage="completed">5. Complete</span>
+        </div>
+      </section>
+
+      <!-- Warnings Banner -->
+      <section class="warnings-banner" id="warningsBanner" hidden></section>
+
+      <!-- Segmentation & Conditioning Inspector -->
+      <section class="card inspector-card" id="inspectorCard" hidden>
+        <div class="card-head">
+          <div>
+            <span class="step-label">Pipeline Verification</span>
+            <h2>Segmentation &amp; ControlNet Conditioning Maps</h2>
+          </div>
+          <span class="tag tag-muted" id="segEngineTag">—</span>
+        </div>
+
+        <div class="inspector-grid">
+          <figure class="inspect-tile">
+            <div class="inspect-img-wrap checkerboard">
+              <img id="inspectSegmented" alt="Segmented garment cutout" />
+            </div>
+            <figcaption><strong>Segmented Cutout</strong><span>Exact RGB preserved</span></figcaption>
+          </figure>
+          <figure class="inspect-tile">
+            <div class="inspect-img-wrap">
+              <img id="inspectMask" alt="Binary garment alpha mask" />
+            </div>
+            <figcaption><strong>Alpha Mask</strong><span id="segCoverage">—</span></figcaption>
+          </figure>
+          <figure class="inspect-tile">
+            <div class="inspect-img-wrap dark-bg">
+              <img id="inspectEdgeMap" alt="Sobel structural edge conditioning map" />
+            </div>
+            <figcaption><strong>Structural Edge Map</strong><span>Seams, trims &amp; pleats</span></figcaption>
+          </figure>
+          <div class="inspect-tile swatch-panel">
+            <strong>Extracted Reference Palette</strong>
+            <p class="hint-sm">Compared against every generated variant for hue drift.</p>
+            <div class="swatches-list" id="dominantSwatches"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Results Gallery -->
+      <section class="gallery-section" id="gallerySection" hidden>
+        <div class="gallery-head">
+          <div>
+            <span class="step-label">Step 3 · Review &amp; Verify</span>
+            <h2>Generated Luxury Gallery</h2>
+          </div>
+          <div class="gallery-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="selectAllBtn">Select All</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="selectVerifiedBtn">
+              Select Verified Only
+            </button>
+          </div>
+        </div>
+
+        <div class="gallery-grid" id="galleryGrid"></div>
+      </section>
+
+      <!-- Error Toast Container -->
+      <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+    </main>
+
+    <!-- Sticky Bottom Export Bar -->
+    <div class="export-bar" id="exportBar" hidden>
+      <div class="container export-inner">
+        <div class="export-summary">
+          <strong id="exportCount">0 selected</strong>
+          <span class="hint-sm">Includes optional fidelity_audit_report.json inside ZIP</span>
+        </div>
+
+        <div class="export-controls">
+          <select id="exportFormatSelect" class="input input-sm" aria-label="Export format">
+            <option value="png">PNG (Lossless)</option>
+            <option value="jpeg">JPEG (Marketplace)</option>
+            <option value="webp">WebP (Fast Web)</option>
+          </select>
+          <select id="exportSizeSelect" class="input input-sm" aria-label="Export dimensions">
+            <option value="original">Original (864×1080)</option>
+            <option value="square">Square 1:1 (1080×1080)</option>
+            <option value="editorial">Editorial 4:5 (1080×1350)</option>
+            <option value="story">Story 9:16 (1080×1920)</option>
+          </select>
+          <button type="button" class="btn btn-primary" id="exportZipBtn">
+            Download Selected ZIP
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Inspection / Compare / Human Review Modal -->
+    <div class="modal-backdrop" id="inspectModal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal">
+        <div class="modal-head">
+          <div>
+            <span class="step-label" id="modalBadge">Variant Inspection</span>
+            <h3 id="modalTitle">Grand Palace Ballroom</h3>
+          </div>
+          <button type="button" class="btn-icon" id="closeModalBtn" aria-label="Close modal">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="modal-visual">
+            <div class="view-tabs" role="tablist">
+              <button type="button" class="view-tab active" data-mode="result">Generated</button>
+              <button type="button" class="view-tab" data-mode="compare">Before / After</button>
+              <button type="button" class="view-tab" data-mode="heatmap">Diff Heatmap</button>
+            </div>
+
+            <div class="modal-canvas" id="modalCanvas">
+              <img id="modalResultImg" class="canvas-img" alt="Generated luxury variant" />
+              <div class="compare-wrap" id="compareWrap" hidden>
+                <img id="compareBaseImg" class="canvas-img" alt="Generated output" />
+                <div class="compare-overlay" id="compareOverlay" style="--split: 50%">
+                  <img id="compareRefImg" class="canvas-img checkerboard" alt="Original uploaded garment" />
+                </div>
+                <div class="compare-divider" id="compareDivider" style="--split: 50%"></div>
+                <input
+                  type="range"
+                  id="compareSlider"
+                  min="0"
+                  max="100"
+                  value="50"
+                  class="compare-range"
+                  aria-label="Compare original and generated"
+                />
+                <span class="compare-label compare-left">Original</span>
+                <span class="compare-label compare-right">Generated</span>
+              </div>
+              <img id="modalHeatmapImg" class="canvas-img" alt="Garment fidelity diff heatmap" hidden />
+            </div>
+
+            <p class="heatmap-legend" id="heatmapLegend" hidden>
+              <span class="dot dot-emerald"></span> Exact match ·
+              <span class="dot dot-amber"></span> Minor lighting tint ·
+              <span class="dot dot-crimson"></span> Drift alert
+            </p>
+          </div>
+
+          <div class="modal-sidebar">
+            <div class="metric-summary" id="modalMetrics"></div>
+
+            <div class="sidebar-block">
+              <span class="label-sm">Human Review Decision</span>
+              <div class="review-buttons" id="reviewButtons">
+                <button type="button" class="btn-review" data-decision="approved">Approve</button>
+                <button type="button" class="btn-review" data-decision="needs_review">Flag</button>
+                <button type="button" class="btn-review" data-decision="rejected">Reject</button>
+              </div>
+              <textarea
+                id="reviewNotesInput"
+                class="input textarea"
+                rows="2"
+                placeholder="Optional seller notes (e.g., button count verified)…"
+              ></textarea>
+              <button type="button" class="btn btn-secondary btn-sm" id="saveReviewBtn">
+                Save Review Decision
+              </button>
+            </div>
+
+            <div class="sidebar-block">
+              <div class="slider-head">
+                <label for="regenSlider" class="label-sm">Regenerate with Stricter Lock</label>
+                <strong id="regenSliderVal">98%</strong>
+              </div>
+              <input type="range" id="regenSlider" min="50" max="100" value="98" class="slider" />
+              <button type="button" class="btn btn-ghost btn-sm" id="modalRegenBtn">
+                Regenerate Variant
+              </button>
+            </div>
+
+            <details class="prompt-details">
+              <summary>Prompt Transparency (Fidelity Lock &amp; Negative)</summary>
+              <p class="prompt-label">Positive Prompt</p>
+              <pre id="modalPositivePrompt"></pre>
+              <p class="prompt-label">Negative Prompt</p>
+              <pre id="modalNegativePrompt"></pre>
+            </details>
+
+            <div class="modal-export-row">
+              <button type="button" class="btn btn-primary btn-sm" id="modalDownloadBtn">
+                Download This Image
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span class="footer-brand">
+          <img src="/assets/icon.png?v=1" alt="" class="footer-logo" aria-hidden="true" />
+          <span><strong>Kano Global Modelling</strong> · Model &bull; Innovate &bull; Transform</span>
+        </span>
+        <span>
+          Privacy-first: encrypted transport (HTTPS in prod), expiring signed URLs, automatic TTL deletion, no model training.
+        </span>
+      </div>
+    </footer>
+
+    <script type="module" src="/app.js?v=4"></script>
+  </body>
+</html>

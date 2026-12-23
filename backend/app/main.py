@@ -445,8 +445,10 @@ def create_app(
     dist_candidates = [
         PROJECT_ROOT / "frontend" / "dist",
         Path.cwd() / "frontend" / "dist",
+        # Guaranteed bundled fallback when Vercel deploys only `backend/`
+        Path(__file__).resolve().parent / "static",
     ]
-    dist_dir = next((p.resolve() for p in dist_candidates if p.is_dir()), None)
+    dist_dir = next((p.resolve() for p in dist_candidates if (p / "index.html").is_file()), None)
     if dist_dir is not None:
         index_file = dist_dir / "index.html"
         assets_dir = dist_dir / "assets"
