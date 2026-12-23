@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps
 
-from .config import PROJECT_ROOT, Settings, get_settings
+from .config import PROJECT_ROOT, Settings, get_settings, is_serverless_env
 from .jobs import JobManager
 from .models import (
     CreateJobRequest,
@@ -273,6 +273,12 @@ def create_app(
             raise HTTPException(status_code=404, detail=str(exc))
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
+        if is_serverless_env():
+            # Serverless runtimes (e.g. Vercel) can freeze right after returning a response,
+            # so execute the pipeline synchronously before responding.
+            manager.run_job(job_record.job_id)
+            finished = manager.get_job(job_record.job_id)
+            return manager.to_job_record(finished) if finished else job_record
         background_tasks.add_task(manager.run_job, job_record.job_id)
         return job_record
 

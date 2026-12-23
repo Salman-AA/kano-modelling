@@ -13,10 +13,13 @@ Security principles implemented:
 from __future__ import annotations
 
 import base64
+import errno
 import hashlib
 import hmac
 import io
 import json
+import logging
+import os
 import time
 import uuid
 from abc import ABC, abstractmethod
@@ -439,7 +442,22 @@ def build_storage(settings: Settings) -> StorageBackend:
         if not settings.gcs_bucket:
             raise RuntimeError("GCS_BUCKET must be set when STORAGE_BACKEND=gcs.")
         return GCSSecureStorage(bucket=settings.gcs_bucket)
-    return LocalSecureStorage(
-        root_dir=settings.resolved_storage_dir,
-        secret_key=settings.app_secret_key,
-    )
+    root_dir = settings.resolved_storage_dir
+    try:
+        return LocalSecureStorage(
+            root_dir=root_dir,
+            secret_key=settings.app_secret_key,
+        )
+    except OSError as exc:
+        if exc.errno == errno.EROFS or os.environ.get("VERCEL"):
+            fallback_dir = Path("/tmp/kano-storage")
+            logging.getLogger(__name__).warning(
+                "Storage directory %s is read-only; falling back to %s.",
+                root_dir,
+                fallback_dir,
+            )
+            return LocalSecureStorage(
+                root_dir=fallback_dir,
+                secret_key=settings.app_secret_key,
+            )
+        raise

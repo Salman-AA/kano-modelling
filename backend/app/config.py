@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import secrets
 from functools import lru_cache
 from pathlib import Path
@@ -12,6 +13,17 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+def is_serverless_env() -> bool:
+    """Detect read-only serverless runtimes such as Vercel or AWS Lambda."""
+    return bool(os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"))
+
+
+def _default_storage_dir() -> Path:
+    if is_serverless_env():
+        return Path("/tmp/kano-storage")
+    return PROJECT_ROOT / "storage"
 
 
 class Settings(BaseSettings):
@@ -43,7 +55,7 @@ class Settings(BaseSettings):
 
     # Storage
     storage_backend: Literal["local", "s3", "gcs"] = "local"
-    storage_dir: Path = PROJECT_ROOT / "storage"
+    storage_dir: Path = Field(default_factory=_default_storage_dir)
     s3_bucket: str | None = None
     s3_region: str = "us-east-1"
     s3_kms_key_id: str | None = None
