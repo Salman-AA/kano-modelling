@@ -65,6 +65,8 @@ class Settings(BaseSettings):
     ai_provider: Literal["local_studio", "gemini", "replicate_controlnet", "replicate_vton"] = "local_studio"
     gemini_api_key: str | None = None
     gemini_image_model: str = "gemini-2.5-flash-image"
+    gemini_chat_model: str = "gemini-3.8-flash"
+    chat_max_message_chars: int = 1000
     replicate_api_token: str | None = None
     replicate_controlnet_version: str | None = None
     # Dedicated Virtual Try-On (e.g. IDM-VTON / CatVTON on Replicate)

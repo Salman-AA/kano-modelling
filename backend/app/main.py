@@ -16,9 +16,17 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps
 
+from .chat import (
+    WHATSAPP_SUPPORT_URL,
+    ChatError,
+    check_chat_rate_limit,
+    generate_chat_reply,
+)
 from .config import PROJECT_ROOT, Settings, get_settings, is_serverless_env
 from .jobs import JobManager
 from .models import (
+    ChatRequest,
+    ChatResponse,
     CreateJobRequest,
     ExportFormat,
     ExportSize,
@@ -437,6 +445,48 @@ def create_app(
     def purge_expired() -> JSONResponse:
         removed = storage.purge_expired()
         return JSONResponse({"purged_objects": removed})
+
+    # ------------------------------------------------------------------
+    # Kano Global Modelling FAQ AI Chatbot (Gemini via google-genai SDK)
+    # ------------------------------------------------------------------
+
+    @app.post("/api/chat", response_model=ChatResponse)
+    def chat_endpoint(req: ChatRequest, request: Request) -> ChatResponse:
+        cleaned = req.message.strip()
+        if not cleaned:
+            raise HTTPException(status_code=400, detail="Please enter a message before sending.")
+        if len(cleaned) > settings.chat_max_message_chars:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Message is too long. Please keep it under {settings.chat_max_message_chars} characters.",
+            )
+
+        forwarded = request.headers.get("x-forwarded-for", "")
+        client_ip = (
+            forwarded.split(",")[0].strip()
+            if forwarded
+            else (request.client.host if request.client else "unknown")
+        )
+        if not check_chat_rate_limit(client_ip):
+            raise HTTPException(
+                status_code=429,
+                detail="You are sending messages too quickly. Please wait a moment and try again.",
+            )
+
+        try:
+            reply, model_used = generate_chat_reply(
+                message=cleaned,
+                history=req.history,
+                settings=settings,
+            )
+        except ChatError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.message)
+
+        return ChatResponse(
+            reply=reply,
+            model=model_used,
+            support_url=WHATSAPP_SUPPORT_URL,
+        )
 
     # ------------------------------------------------------------------
     # Built Frontend (SPA) Serving — works locally and on Vercel

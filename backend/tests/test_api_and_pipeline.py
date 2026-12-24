@@ -395,3 +395,109 @@ def test_https_enforcement_redirects_http_requests(tmp_path: Path) -> None:
         resp = client.get("/api/presets", follow_redirects=False)
         assert resp.status_code == 307
         assert resp.headers["location"].startswith("https://")
+
+
+# ---------------------------------------------------------------------------
+# FAQ AI Chatbot Endpoint Tests (/api/chat)
+# ---------------------------------------------------------------------------
+
+def test_chat_validation_and_missing_key(tmp_path: Path) -> None:
+    settings = _make_settings(tmp_path)
+    settings.gemini_api_key = None
+    app = create_app(settings_override=settings)
+    with TestClient(app) as client:
+        # Whitespace-only message -> 400
+        empty = client.post("/api/chat", json={"message": "   "})
+        assert empty.status_code == 400
+
+        # Oversized message -> 422 (Pydantic max_length=1000)
+        too_long = client.post("/api/chat", json={"message": "a" * 1005})
+        assert too_long.status_code == 422
+
+        # Missing GEMINI_API_KEY -> 503 with kind WhatsApp fallback
+        no_key = client.post("/api/chat", json={"message": "How can I upload an image?"})
+        assert no_key.status_code == 503
+        assert "https://wa.me/qr/4IREVPSIWLSYE1?s=p" in no_key.json()["detail"]
+
+
+def test_chat_success_and_safe_provider_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import types
+    import app.chat as chat_mod
+
+    settings = _make_settings(tmp_path)
+    settings.gemini_api_key = "test-secret-do-not-leak"
+    settings.gemini_chat_model = "gemini-3.8-flash"
+    app = create_app(settings_override=settings)
+
+    captured: dict[str, object] = {}
+
+    class _FakeModels:
+        def generate_content(self, *, model: str, contents: object, config: object) -> object:
+            captured["model"] = model
+            captured["contents"] = contents
+            captured["config"] = config
+            return types.SimpleNamespace(
+                text=(
+                    "Hello! Welcome to Kano Global Modelling. "
+                    "To upload an image, go to Step 1 and drop a JPEG, PNG, or WEBP file up to 12 MB."
+                )
+            )
+
+    class _FakeClient:
+        def __init__(self, api_key: str) -> None:
+            captured["api_key"] = api_key
+            self.models = _FakeModels()
+
+    import google.genai as real_genai
+    monkeypatch.setattr(real_genai, "Client", _FakeClient)
+    # Reset limiter state for deterministic test runs
+    monkeypatch.setattr(chat_mod, "_chat_limiter", chat_mod._SimpleRateLimiter(max_requests=20, window_seconds=60))
+
+    with TestClient(app) as client:
+        ok = client.post(
+            "/api/chat",
+            json={
+                "message": "How can I upload an image?",
+                "history": [
+                    {"role": "assistant", "content": "Hello! Welcome to Kano Global Modelling."},
+                ],
+            },
+        )
+        assert ok.status_code == 200
+        body = ok.json()
+        assert "Kano Global Modelling" in body["reply"]
+        assert body["model"] == "gemini-3.8-flash"
+        assert body["support_url"] == "https://wa.me/qr/4IREVPSIWLSYE1?s=p"
+        assert "test-secret-do-not-leak" not in ok.text
+        assert captured["api_key"] == "test-secret-do-not-leak"
+        assert captured["model"] == "gemini-3.8-flash"
+        assert len(captured["contents"]) == 2  # type: ignore[arg-type]
+
+        # Simulate upstream provider error — must return safe 502 with NO leaked secret
+        class _FailingModels:
+            def generate_content(self, **_kwargs: object) -> object:
+                raise RuntimeError("upstream boom with test-secret-do-not-leak")
+
+        class _FailingClient:
+            def __init__(self, api_key: str) -> None:  # noqa: ARG002
+                self.models = _FailingModels()
+
+        monkeypatch.setattr(real_genai, "Client", _FailingClient)
+        fail = client.post("/api/chat", json={"message": "Why am I not getting the right image?"})
+        assert fail.status_code == 502
+        assert "test-secret-do-not-leak" not in fail.text
+        assert "https://wa.me/qr/4IREVPSIWLSYE1?s=p" in fail.json()["detail"]
+
+
+def test_chat_rate_limit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import app.chat as chat_mod
+
+    settings = _make_settings(tmp_path)
+    settings.gemini_api_key = None
+    monkeypatch.setattr(chat_mod, "_chat_limiter", chat_mod._SimpleRateLimiter(max_requests=2, window_seconds=60))
+    app = create_app(settings_override=settings)
+    with TestClient(app) as client:
+        assert client.post("/api/chat", json={"message": "q1"}).status_code == 503
+        assert client.post("/api/chat", json={"message": "q2"}).status_code == 503
+        r3 = client.post("/api/chat", json={"message": "q3"})
+        assert r3.status_code == 429

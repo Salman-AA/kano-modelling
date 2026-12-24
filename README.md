@@ -134,3 +134,35 @@ Copy `.env.example` to `.env` and configure any of the optional upgrades:
 - **Private Access:** Files are never exposed as public static paths; access is gated by short-lived HMAC-SHA256 signed URLs (`SIGNED_URL_TTL_SECONDS`).
 - **Limited Retention:** Objects expire automatically via `RETENTION_HOURS` (and `/api/admin/purge-expired` or cloud bucket lifecycle rules), plus immediate one-click user deletion (`DELETE /api/uploads/{id}`).
 - **No Model Training:** `NO_TRAINING_OPT_OUT=true` stamps object metadata and the `X-Atelier-No-Training` response header.
+
+---
+
+## FAQ AI Chatbot (Kano Global Modelling Assistant)
+
+The app includes a built-in floating FAQ chatbot widget (bottom-right) powered by the official **`google-genai` Python SDK** on the FastAPI backend (`POST /api/chat`).
+
+- **Backend module:** `backend/app/chat.py` (reads `GEMINI_API_KEY` strictly on the server — never exposed to browser code, HTML, logs, or GitHub).
+- **Default model:** `gemini-3.8-flash` (override anytime via `GEMINI_CHAT_MODEL`).
+- **Scope & tone:** Warm, respectful greeting-first assistant covering uploading, Male/Female model selection, luxury settings, Fidelity Lock, saving/downloading single images or ZIP bundles, troubleshooting results, and privacy/auto-delete. For anything outside its knowledge, it kindly apologizes and directs users to WhatsApp support (`https://wa.me/qr/4IREVPSIWLSYE1?s=p`).
+- **Validation & safety:** Trimmed non-empty input, 1,000-character limit, bounded conversation history (last 8 messages), per-client sliding-window rate limit (20 req/min per serverless instance), and safe error mapping (`400`, `429`, `502`, `503`, `504`).
+
+### Local Setup
+
+1. Install dependencies (already includes `google-genai`):
+   ```powershell
+   .\.venv\Scripts\pip.exe install -r requirements.txt
+   ```
+2. Copy `.env.example` to `.env` and add your Gemini API key:
+   ```env
+   GEMINI_API_KEY=your-gemini-api-key-here
+   GEMINI_CHAT_MODEL=gemini-3.8-flash
+   ```
+3. Run `.\run.ps1`, open `http://127.0.0.1:8000`, and click **Ask FAQ**.
+
+### Vercel Deployment Setup
+
+1. In your Vercel project, go to **Settings → Environment Variables**.
+2. Add **`GEMINI_API_KEY`** with your key from [Google AI Studio](https://aistudio.google.com/apikey) (never prefix it with `NEXT_PUBLIC_`).
+3. *(Optional)* Add **`GEMINI_CHAT_MODEL`** (defaults to `gemini-3.8-flash`) and **`APP_SECRET_KEY`** (recommended for signed URL consistency across instances).
+4. Redeploy from the Vercel dashboard (or push to `main` to trigger auto-deploy).
+5. **Frontend sync reminder:** Vercel bundles `backend/app/static/` as the guaranteed static fallback alongside `frontend/dist/`. Whenever you edit files in `frontend/dist/`, copy them into `backend/app/static/` before pushing.

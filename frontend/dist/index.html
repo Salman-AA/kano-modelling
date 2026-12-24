@@ -12,7 +12,7 @@
       href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/styles.css?v=2" />
+    <link rel="stylesheet" href="/styles.css?v=4" />
   </head>
   <body>
     <!-- Top Editorial Header -->
@@ -444,6 +444,87 @@
       </div>
     </footer>
 
-    <script type="module" src="/app.js?v=4"></script>
+    <!-- Kano Global Modelling FAQ Chatbot Widget -->
+    <div class="chat-widget" id="chatWidget">
+      <button
+        type="button"
+        class="chat-fab"
+        id="chatToggleBtn"
+        aria-expanded="false"
+        aria-controls="chatPanel"
+        aria-label="Open Kano Global Modelling FAQ assistant"
+      >
+        <img src="/assets/icon.png?v=1" alt="" class="chat-fab-icon" aria-hidden="true" />
+        <span class="chat-fab-label">Ask FAQ</span>
+      </button>
+
+      <section
+        class="chat-panel"
+        id="chatPanel"
+        role="dialog"
+        aria-label="Kano Global Modelling FAQ Assistant"
+        hidden
+      >
+        <div class="chat-header">
+          <div class="chat-header-info">
+            <img src="/assets/icon.png?v=1" alt="" class="chat-avatar" aria-hidden="true" />
+            <div>
+              <strong>Kano Global Modelling</strong>
+              <span>FAQ Support Assistant</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="chat-close"
+            id="chatCloseBtn"
+            aria-label="Close chat assistant"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+
+        <div class="chat-quick" id="chatQuick">
+          <button type="button" class="chat-chip" data-q="How can I upload an image?">
+            How to upload?
+          </button>
+          <button type="button" class="chat-chip" data-q="How can I save the generated image?">
+            How to save images?
+          </button>
+          <button type="button" class="chat-chip" data-q="Why am I not getting the right image?">
+            Wrong image result?
+          </button>
+        </div>
+
+        <form class="chat-form" id="chatForm" novalidate>
+          <div class="chat-input-wrap">
+            <input
+              type="text"
+              id="chatInput"
+              class="chat-input"
+              maxlength="1000"
+              placeholder="Ask a question…"
+              autocomplete="off"
+              aria-label="Type your FAQ question"
+            />
+            <button type="submit" class="chat-send" id="chatSendBtn">Send</button>
+          </div>
+          <div class="chat-meta">
+            <span id="chatError" class="chat-error" role="alert" hidden></span>
+            <span class="chat-note">
+              Need personal help?
+              <a
+                href="https://wa.me/qr/4IREVPSIWLSYE1?s=p"
+                target="_blank"
+                rel="noopener noreferrer"
+              >WhatsApp Support</a>
+            </span>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <script type="module" src="/app.js?v=6"></script>
   </body>
 </html>

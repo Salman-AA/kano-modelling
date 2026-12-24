@@ -168,3 +168,19 @@ class HealthResponse(BaseModel):
     https_enforced: bool
     no_training_opt_out: bool
     available_upgrades: dict[str, bool]
+
+
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=2000)
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=1000)
+    history: list[ChatMessage] = Field(default_factory=list, max_length=8)
+
+
+class ChatResponse(BaseModel):
+    reply: str
+    model: str
+    support_url: str

@@ -748,6 +748,162 @@ function bindEvents() {
   $("modalDownloadBtn").addEventListener("click", () => {
     if (state.activeVariantId) downloadSingleVariant(state.activeVariantId);
   });
+
+  bindChatWidget();
+}
+
+// ---------------------------------------------------------------------------
+// Kano Global Modelling FAQ AI Chatbot Widget
+// ---------------------------------------------------------------------------
+
+const CHAT_SUPPORT_URL = "https://wa.me/qr/4IREVPSIWLSYE1?s=p";
+const CHAT_MAX_CHARS = 1000;
+const chatState = {
+  open: false,
+  busy: false,
+  greeted: false,
+  history: [],
+};
+
+function appendChatTextWithLinks(container, text) {
+  const urlPattern = /(https:\/\/[^\s<>"]+)/g;
+  const parts = String(text ?? "").split(urlPattern);
+  parts.forEach((part) => {
+    if (/^https:\/\/[^\s<>"]+$/.test(part)) {
+      const a = document.createElement("a");
+      a.href = part;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = part === CHAT_SUPPORT_URL ? "WhatsApp Support" : part;
+      container.appendChild(a);
+    } else if (part) {
+      container.appendChild(document.createTextNode(part));
+    }
+  });
+}
+
+function addChatBubble(role, text) {
+  const box = $("chatMessages");
+  const el = document.createElement("div");
+  el.className = `chat-bubble ${role}`;
+  appendChatTextWithLinks(el, text);
+  box.appendChild(el);
+  box.scrollTop = box.scrollHeight;
+  return el;
+}
+
+function setChatError(msg) {
+  const errEl = $("chatError");
+  if (!errEl) return;
+  if (!msg) {
+    errEl.hidden = true;
+    errEl.textContent = "";
+  } else {
+    errEl.hidden = false;
+    errEl.textContent = msg;
+  }
+}
+
+function toggleChatPanel(forceOpen) {
+  const next = typeof forceOpen === "boolean" ? forceOpen : !chatState.open;
+  chatState.open = next;
+  const panel = $("chatPanel");
+  const toggleBtn = $("chatToggleBtn");
+  panel.hidden = !next;
+  toggleBtn.hidden = next;
+  toggleBtn.setAttribute("aria-expanded", String(next));
+
+  if (next && !chatState.greeted) {
+    chatState.greeted = true;
+    addChatBubble(
+      "assistant",
+      "Hello! Welcome to Kano Global Modelling — I'm here to help. Feel free to ask how to upload a garment photo, save your generated images, or get better results!"
+    );
+  }
+  if (next) {
+    setTimeout(() => $("chatInput")?.focus(), 60);
+  }
+}
+
+async function sendChatMessage(rawText) {
+  if (chatState.busy) return;
+  const text = String(rawText ?? "").trim();
+  if (!text) {
+    setChatError("Please type a question before sending.");
+    $("chatInput")?.focus();
+    return;
+  }
+  if (text.length > CHAT_MAX_CHARS) {
+    setChatError(`Please keep your message under ${CHAT_MAX_CHARS} characters.`);
+    return;
+  }
+
+  setChatError("");
+  $("chatInput").value = "";
+  addChatBubble("user", text);
+
+  chatState.busy = true;
+  $("chatSendBtn").disabled = true;
+  $("chatInput").disabled = true;
+  const loadingEl = addChatBubble("loading", "Thinking…");
+
+  try {
+    const data = await apiFetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: text,
+        history: chatState.history.slice(-8),
+      }),
+    });
+    loadingEl.remove();
+    const reply = data.reply || `Sorry, I couldn't answer that. Please contact us on WhatsApp: ${CHAT_SUPPORT_URL}`;
+    addChatBubble("assistant", reply);
+    chatState.history.push({ role: "user", content: text });
+    chatState.history.push({ role: "assistant", content: reply });
+  } catch (err) {
+    loadingEl.remove();
+    const detail =
+      err.message === "Failed to fetch"
+        ? `Sorry, I couldn't reach the server right now. Please try again or contact WhatsApp support: ${CHAT_SUPPORT_URL}`
+        : err.message;
+    addChatBubble("error", detail);
+  } finally {
+    chatState.busy = false;
+    $("chatSendBtn").disabled = false;
+    $("chatInput").disabled = false;
+    $("chatInput").focus();
+  }
+}
+
+function bindChatWidget() {
+  const toggleBtn = $("chatToggleBtn");
+  const closeBtn = $("chatCloseBtn");
+  const form = $("chatForm");
+  if (!toggleBtn || !closeBtn || !form) return;
+
+  toggleBtn.addEventListener("click", () => toggleChatPanel());
+  closeBtn.addEventListener("click", () => toggleChatPanel(false));
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    sendChatMessage($("chatInput").value);
+  });
+
+  $("chatInput").addEventListener("input", () => setChatError(""));
+
+  document.querySelectorAll(".chat-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      if (!chatState.open) toggleChatPanel(true);
+      sendChatMessage(chip.dataset.q || chip.textContent);
+    });
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && chatState.open && $("inspectModal").hidden) {
+      toggleChatPanel(false);
+    }
+  });
 }
 
 init();
