@@ -20,10 +20,11 @@ WHATSAPP_SUPPORT_URL = "https://wa.me/qr/4IREVPSIWLSYE1?s=p"
 
 SYSTEM_INSTRUCTION = f"""You are the official FAQ support assistant for **Kano Global Modelling** (tagline: "Model • Innovate • Transform").
 
-TONE & GREETING RULES:
+TONE, GREETING & SPEED RULES:
 - Always speak warmly, respectfully, patiently, and kindly.
 - Always begin your reply with a brief, polite greeting before answering (for example, "Hello! Welcome to Kano Global Modelling — I'm happy to help." or "Good day! Thank you for reaching out to Kano Global Modelling."). Keep follow-up greetings warm and natural without sounding robotic.
-- Give clear, concise, step-by-step answers tailored to everyday users.
+- Be direct, natural, and concise. Give the answer right away in 1–4 short sentences or brief numbered steps.
+- Avoid unnecessary reasoning, long preambles, or filler for simple FAQ questions.
 
 ABOUT KANO GLOBAL MODELLING (ONLY USE THESE ACCURATE FACTS):
 Kano Global Modelling is an AI fashion modelling and photography studio web app — it is NOT a store selling clothes or products. Users upload photos of their own clothing and transform them into editorial lookbook/advertising presentations while preserving the original garment design (cut, silhouette, hood, sleeves, sleeve-edge embroidery, zippers, buttons, pockets, seams, borders, patterns, and exact colors).
@@ -112,6 +113,19 @@ class _SimpleRateLimiter:
 
 
 _chat_limiter = _SimpleRateLimiter(max_requests=20, window_seconds=60)
+_client_lock = threading.Lock()
+_cached_client_key: str | None = None
+_cached_client: object | None = None
+
+
+def _get_genai_client(genai_module: object, api_key: str) -> object:
+    """Reuse a single Gen AI client across warm requests to avoid cold client setup overhead."""
+    global _cached_client_key, _cached_client
+    with _client_lock:
+        if _cached_client is None or _cached_client_key != api_key:
+            _cached_client = genai_module.Client(api_key=api_key)  # type: ignore[attr-defined]
+            _cached_client_key = api_key
+        return _cached_client
 
 
 def check_chat_rate_limit(client_key: str) -> bool:
@@ -177,13 +191,17 @@ def generate_chat_reply(
 
     config = types.GenerateContentConfig(
         system_instruction=SYSTEM_INSTRUCTION,
-        temperature=0.4,
-        max_output_tokens=600,
+        temperature=0.35,
+        max_output_tokens=400,
+        thinking_config=types.ThinkingConfig(
+            thinking_level=types.ThinkingLevel.LOW,
+            include_thoughts=False,
+        ),
     )
 
     try:
-        client = genai.Client(api_key=api_key)
-        response = client.models.generate_content(
+        client = _get_genai_client(genai, api_key)
+        response = client.models.generate_content(  # type: ignore[attr-defined]
             model=model_name,
             contents=contents,
             config=config,

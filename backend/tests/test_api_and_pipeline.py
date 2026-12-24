@@ -449,9 +449,12 @@ def test_chat_success_and_safe_provider_error(tmp_path: Path, monkeypatch: pytes
             self.models = _FakeModels()
 
     import google.genai as real_genai
+    from google.genai import types as genai_types
     monkeypatch.setattr(real_genai, "Client", _FakeClient)
-    # Reset limiter state for deterministic test runs
+    # Reset limiter & cached client state for deterministic test runs
     monkeypatch.setattr(chat_mod, "_chat_limiter", chat_mod._SimpleRateLimiter(max_requests=20, window_seconds=60))
+    monkeypatch.setattr(chat_mod, "_cached_client", None)
+    monkeypatch.setattr(chat_mod, "_cached_client_key", None)
 
     with TestClient(app) as client:
         ok = client.post(
@@ -472,6 +475,10 @@ def test_chat_success_and_safe_provider_error(tmp_path: Path, monkeypatch: pytes
         assert captured["api_key"] == "test-secret-do-not-leak"
         assert captured["model"] == "gemini-3.8-flash"
         assert len(captured["contents"]) == 2  # type: ignore[arg-type]
+        cfg = captured["config"]
+        assert cfg.thinking_config is not None  # type: ignore[attr-defined]
+        assert cfg.thinking_config.thinking_level == genai_types.ThinkingLevel.LOW  # type: ignore[attr-defined]
+        assert cfg.thinking_config.include_thoughts is False  # type: ignore[attr-defined]
 
         # Simulate upstream provider error — must return safe 502 with NO leaked secret
         class _FailingModels:
@@ -483,6 +490,8 @@ def test_chat_success_and_safe_provider_error(tmp_path: Path, monkeypatch: pytes
                 self.models = _FailingModels()
 
         monkeypatch.setattr(real_genai, "Client", _FailingClient)
+        monkeypatch.setattr(chat_mod, "_cached_client", None)
+        monkeypatch.setattr(chat_mod, "_cached_client_key", None)
         fail = client.post("/api/chat", json={"message": "Why am I not getting the right image?"})
         assert fail.status_code == 502
         assert "test-secret-do-not-leak" not in fail.text
